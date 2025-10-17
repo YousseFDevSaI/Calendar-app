@@ -1,0 +1,30 @@
+.room-item {
+    padding: 8px;
+    margin: 4px 0;
+    background-color: #f8f9fa;
+    border-radius: 4px;
+}
+
+#freeRoomsResult {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.rooms-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.time-range {
+    color: #6c757d;
+    font-size: 0.9em;
+}
+
+.total-count {
+    font-weight: bold;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #dee2e6;
+} 

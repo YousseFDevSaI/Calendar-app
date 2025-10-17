@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create New Reservation - Wizard</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+    <div class="container my-5">
+        <h1 class="text-center mb-4">Create New Reservation</h1>
+
+        <!-- Reservation Wizard Form -->
+        <form id="reservation-form">
+            <!-- Step 1: Title, Dates, and Building -->
+            <div id="step-1" class="wizard-step">
+                <div class="mb-3">
+                    <label for="reservation-title" class="form-label">Title</label>
+                    <input type="text" id="reservation-title" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="reservation-start" class="form-label">Start Date & Time</label>
+                    <input type="datetime-local" id="reservation-start" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="reservation-end" class="form-label">End Date & Time</label>
+                    <input type="datetime-local" id="reservation-end" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="reservation-building" class="form-label">Building Code</label>
+                    <select id="reservation-building" class="form-select" required>
+                        <option value="">Select Building</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-primary w-100" onclick="nextStep()">Next</button>
+            </div>
+
+            <!-- Step 2: Instructor and Reservation Details -->
+            <div id="step-2" class="wizard-step" style="display: none;">
+                <div class="mb-3">
+                    <label for="reservation-instructor" class="form-label">Instructor</label>
+                    <input type="text" id="reservation-instructor" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="reservation-name" class="form-label">Reserved By (Name)</label>
+                    <input type="text" id="reservation-name" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="reservation-email" class="form-label">Reserved By (Email)</label>
+                    <input type="email" id="reservation-email" class="form-control" required>
+                </div>
+                <button type="button" class="btn btn-secondary w-100 mb-3" onclick="previousStep()">Previous</button>
+                <button type="button" class="btn btn-primary w-100" onclick="nextStep()">Next</button>
+            </div>
+
+            <!-- Step 3: Select Available Room -->
+            <div id="step-3" class="wizard-step" style="display: none;">
+                <div class="mb-3">
+                    <label for="reservation-room" class="form-label">Available Room</label>
+                    <select id="reservation-room" class="form-select" required>
+                        <option value="">Select Room</option>
+                    </select>
+                </div>
+                <button type="button" class="btn btn-secondary w-100 mb-3" onclick="previousStep()">Previous</button>
+                <button type="button" class="btn btn-success w-100" onclick="submitReservation()">Submit Reservation</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        let currentStep = 1;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // Populate Building Code Dropdown
+            fetch('/api/building_codes')
+                .then(response => response.json())
+                .then(buildingCodes => {
+                    const buildingDropdown = $('#reservation-building');
+                    buildingDropdown.empty();
+                    buildingDropdown.append(new Option("Select Building", ""));
+                    buildingCodes.forEach(code => {
+                        buildingDropdown.append(new Option(code, code));
+                    });
+                })
+                .catch(error => console.error("Error loading building codes:", error));
+        });
+
+        // Navigate to the next step
+        function nextStep() {
+            if (currentStep === 1 && !validateStep1()) return;
+            if (currentStep === 2 && !validateStep2()) return;
+            if (currentStep === 2) loadAvailableRooms();
+            if (currentStep < 3) {
+                $(`#step-${currentStep}`).hide();
+                currentStep++;
+                $(`#step-${currentStep}`).show();
+            }
+        }
+
+        // Navigate to the previous step
+        function previousStep() {
+            if (currentStep > 1) {
+                $(`#step-${currentStep}`).hide();
+                currentStep--;
+                $(`#step-${currentStep}`).show();
+            }
+        }
+
+        // Validate Step 1 Fields
+        function validateStep1() {
+            const title = $('#reservation-title').val();
+            const start = $('#reservation-start').val();
+            const end = $('#reservation-end').val();
+            const building = $('#reservation-building').val();
+
+            if (!title || !start || !end || !building) {
+                alert("Please fill all required fields.");
+                return false;
+            }
+            if (new Date(start) >= new Date(end)) {
+                alert("Start date must be before the end date.");
+                return false;
+            }
+            return true;
+        }
+
+        // Validate Step 2 Fields
+        function validateStep2() {
+            const instructor = $('#reservation-instructor').val();
+            const name = $('#reservation-name').val();
+            const email = $('#reservation-email').val();
+
+            if (!instructor || !name || !email) {
+                alert("Please fill all required fields.");
+                return false;
+            }
+            return true;
+        }
+
+        // Load available rooms for the selected building and date range
+        function loadAvailableRooms() {
+            const buildingCode = $('#reservation-building').val();
+            const startDatetime = $('#reservation-start').val();
+            const endDatetime = $('#reservation-end').val();
+
+            $.ajax({
+                url: '/api/available_rooms_slots',  // Updated endpoint to match backend
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    building_code: buildingCode,
+                    start_datetime: startDatetime,
+                    end_datetime: endDatetime
+                }),
+                success: function (response) {
+                    const roomDropdown = $('#reservation-room');
+                    roomDropdown.empty();
+                    roomDropdown.append(new Option("Select Room", ""));
+                    if (response.available_rooms && response.available_rooms.length > 0) {
+                        response.available_rooms.forEach(room => {
+                            roomDropdown.append(new Option(room, room));
+                        });
+                    } else {
+                        alert("No rooms available for the selected time range.");
+                    }
+                },
+                error: function (xhr) {
+                    alert('Error loading available rooms');
+                    console.error("Error loading available rooms:", xhr);
+                }
+            });
+        }
+
+        // Function to submit the reservation
+        function submitReservation() {
+            const reservationData = {
+                title: $('#reservation-title').val(),
+                room_id: $('#reservation-room').val(),
+                building_code: $('#reservation-building').val(),
+                start_datetime: $('#reservation-start').val(),
+                end_datetime: $('#reservation-end').val(),
+                instructor: $('#reservation-instructor').val(),
+                reserved_by_name: $('#reservation-name').val(),
+                reserved_by_email: $('#reservation-email').val()
+            };
+
+            $.ajax({
+                url: '/api/reservations',
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(reservationData),
+                success: function (data) {
+                    alert(data.message || 'Reservation created successfully');
+                    window.location.href = "/";  // Redirect to main page after submission
+                },
+                error: function (xhr) {
+                    let errorMessage = 'An error occurred while creating the reservation.';
+                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                        errorMessage = xhr.responseJSON.error;
+                    }
+                    alert(errorMessage);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

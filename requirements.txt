@@ -1,0 +1,5 @@
+Flask
+Authlib
+pyodbc
+python-dotenv
+requests

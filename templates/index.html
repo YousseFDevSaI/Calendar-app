@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Room Events Calendar</title>
+        <!-- Bootstrap CSS -->
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+        <!-- FullCalendar CSS -->
+        <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.10.1/main.min.css" rel="stylesheet" />
+        <!-- jQuery -->
+        <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+        <!-- Select2 CSS and JS for multi-select dropdowns -->
+        <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+        <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+        <!-- Bootstrap Icons -->
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet" />
+        <!-- Chart.js -->
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <link rel="stylesheet" href="https://cdn.dhtmlx.com/scheduler/edge/dhtmlxscheduler.css" />
+        <script src="https://cdn.dhtmlx.com/scheduler/edge/dhtmlxscheduler.js"></script>
+        <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}" />
+
+        <style>
+            /* Modern Navbar Styles */
+            .navbar {
+                background: white !important;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+                padding: 1rem 2rem;
+                margin-bottom: 1rem;
+            }
+
+            .navbar-brand {
+                color: #1e293b !important;
+                font-weight: 600;
+                font-size: 1.25rem;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+            .navbar-text {
+                color: #64748b !important;
+                font-weight: 500;
+            }
+
+            .btn-logout {
+                background: transparent;
+                border: 1px solid #e2e8f0;
+                color: #64748b;
+                padding: 0.5rem 1rem;
+                border-radius: 8px;
+                font-weight: 500;
+                transition: all 0.2s ease;
+            }
+
+            .btn-logout:hover {
+                background: #f8fafc;
+                border-color: #cbd5e1;
+                color: #334155;
+                transform: translateY(-1px);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            }
+
+            /* Update the navbar HTML structure */
+            .navbar .container-fluid {
+                max-width: 1400px;
+                margin: 0 auto;
+            }
+
+            @media (max-width: 768px) {
+                .navbar {
+                    padding: 0.75rem 1rem;
+                }
+
+                .navbar-brand {
+                    font-size: 1.1rem;
+                }
+            }
+
+            /* Sidebar Styling */
+            .oval-box {
+                border-radius: 10px;
+                padding: 20px;
+                background-color: #f5f5f5;
+                box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+                margin-bottom: 20px;
+            }
+            .statistics-wrapper h5 {
+                font-weight: 600;
+            }
+
+            /* Button and Badge Styling */
+            .btn-outline-secondary {
+                color: #333;
+                border-color: #333;
+                font-weight: 500;
+            }
+            .btn-outline-secondary:hover {
+                background-color: #f0f0f0;
+            }
+            .badge {
+                background-color: #6c757d;
+                color: #fff;
+            }
+
+            /* Calendar and Legend Styling */
+            .calendar-wrapper {
+                margin-top: 20px;
+                padding: 15px;
+                background: #f9f9f9;
+                border-radius: 8px;
+                box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+            }
+            .calendar-legend {
+                display: flex;
+                gap: 1rem;
+                padding: 1rem;
+                background: #f8fafc;
+                border-radius: 10px;
+                border: 1px solid #e2e8f0;
+            }
+            .legend-item {
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                padding: 0.5rem 1rem;
+                background: white;
+                border-radius: 6px;
+            }
+            .legend-color {
+                width: 16px;
+                height: 16px;
+                border-radius: 4px;
+            }
+            .bg-exam {
+                background: #ff4d6d;
+                border-left: 3px solid #c9184a;
+            }
+            .bg-clash {
+                background: #ff6b35;
+                border-left: 3px solid #cc4a1c;
+            }
+            .bg-standard {
+                background: #4361ee;
+                border-left: 3px solid #3046c5;
+            }
+
+            /* Chart Area Styling */
+            .chart-area {
+                background: #ffffff;
+                padding: 15px;
+                border-radius: 8px;
+                box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
+                margin-bottom: 20px;
+            }
+
+            /* Modal Styling */
+            .modal-content {
+                background-color: #f8f9fa;
+                border-radius: 8px;
+            }
+            #loading-overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100vw;
+                height: 100vh;
+                background: rgba(0, 0, 0, 0.6); /* Dims background */
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 9999;
+            }
+
+            .spinner-border {
+                width: 3rem;
+                height: 3rem;
+                color: #007bff;
+            }
+
+            .free-rooms-results {
+                background: #ffffff;
+                border-radius: 8px;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+
+            .free-rooms-results .rooms-list .badge {
+                font-size: 0.9rem;
+                font-weight: normal;
+            }
+
+            .free-rooms-results .card-header {
+                background: linear-gradient(45deg, #17a2b8, #138496);
+            }
+
+            .free-rooms-results .btn-close-white:hover {
+                opacity: 0.8;
+            }
+
+            #findEmptyRoomsBtn {
+                background: linear-gradient(45deg, #17a2b8, #138496);
+                border: none;
+                color: white;
+                padding: 0.5rem 1rem;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+
+            #findEmptyRoomsBtn:hover {
+                background: linear-gradient(45deg, #138496, #0f6674);
+            }
+
+            .time-slot-card {
+                border: 1px solid #dee2e6;
+                border-radius: 6px;
+                overflow: hidden;
+            }
+
+            .time-slot-header {
+                background-color: #f8f9fa;
+                border-bottom: 1px solid #dee2e6;
+            }
+
+            .time-slot-body {
+                background-color: white;
+            }
+
+            .time-slots {
+                max-height: 600px;
+                overflow-y: auto;
+            }
+
+            .rooms-list .badge {
+                font-size: 0.85rem;
+                font-weight: normal;
+            }
+
+            .room-badge {
+                position: relative;
+                display: inline-flex;
+                align-items: center;
+            }
+
+            .capacity-indicator {
+                font-size: 0.8em;
+                margin-left: 5px;
+                padding-left: 5px;
+                border-left: 1px solid rgba(255, 255, 255, 0.5);
+            }
+
+            .capacity-indicator i {
+                font-size: 0.9em;
+                margin-right: 2px;
+            }
+
+            .badge.bg-success {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+            }
+
+            .date-tabs {
+                border-bottom: 1px solid #dee2e6;
+            }
+
+            .date-tabs .nav-link {
+                color: #495057;
+                border: 1px solid transparent;
+                border-top-left-radius: 0.25rem;
+                border-top-right-radius: 0.25rem;
+                padding: 0.5rem 1rem;
+                margin-bottom: -1px;
+            }
+
+            .date-tabs .nav-link.active {
+                color: #0d6efd;
+                background-color: #fff;
+                border-color: #dee2e6 #dee2e6 #fff;
+            }
+
+            .tab-content {
+                padding-top: 1rem;
+            }
+
+            /* Modern Calendar Styles */
+            .fc {
+                background: white;
+                border-radius: 15px;
+                padding: 20px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            }
+
+            /* Header/Toolbar */
+            .fc .fc-toolbar {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 1.5em !important;
+                padding: 1rem;
+                background: #f8f9fa;
+                border-radius: 10px;
+            }
+
+            .fc .fc-toolbar-title {
+                font-size: 1.4rem !important;
+                font-weight: 600;
+                color: #2c3e50;
+            }
+
+            /* Calendar Buttons */
+            .fc .fc-button-primary {
+                background: #2193b0 !important;
+                border: none !important;
+                padding: 8px 16px;
+                font-weight: 500;
+                border-radius: 8px !important;
+                transition: all 0.3s ease;
+            }
+
+            .fc .fc-button-primary:hover {
+                background: #1a7a8c !important;
+                transform: translateY(-1px);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            }
+
+            .fc .fc-button-primary:disabled {
+                background: #cbd5e0 !important;
+            }
+
+            /* Today Button */
+            .fc .fc-today-button {
+                background: #6dd5ed !important;
+            }
+
+            .fc .fc-today-button:hover {
+                background: #5bc0de !important;
+            }
+
+            /* Calendar Grid */
+            .fc-theme-standard td,
+            .fc-theme-standard th {
+                border-color: #e9ecef;
+            }
+
+            .fc .fc-daygrid-day {
+                transition: all 0.2s ease;
+            }
+
+            .fc .fc-daygrid-day:hover {
+                background: #f8f9fa;
+            }
+
+            /* Day Headers */
+            .fc .fc-col-header-cell {
+                background: #f8f9fa;
+                padding: 10px 0;
+            }
+
+            .fc .fc-col-header-cell-cushion {
+                color: #2c3e50;
+                font-weight: 600;
+                padding: 6px;
+            }
+
+            /* Day Numbers */
+            .fc .fc-daygrid-day-number {
+                color: #2c3e50;
+                padding: 8px;
+                font-weight: 500;
+            }
+
+            /* Today Highlight */
+            .fc .fc-day-today {
+                background: rgba(33, 147, 176, 0.05) !important;
+            }
+
+            /* Events */
+            .fc-event {
+                border: none !important;
+                padding: 3px 8px;
+                margin: 2px 0;
+                border-radius: 6px !important;
+                font-size: 0.85rem;
+                cursor: pointer;
+                transition: transform 0.2s ease;
+            }
+
+            .fc-event:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            }
+
+            /* Event Types */
+            .fc-event.exam-event {
+                background: #ff4d6d !important;
+                color: white !important;
+                border-left: 4px solid #c9184a !important;
+            }
+
+            .fc-event.clash-event {
+                background: #ff6b35 !important;
+                color: white !important;
+                border-left: 4px solid #cc4a1c !important;
+            }
+
+            .fc-event.standard-event {
+                background: #4361ee !important;
+                color: white !important;
+                border-left: 4px solid #3046c5 !important;
+            }
+
+            /* More Link */
+            .fc .fc-more-link {
+                background: #f8f9fa;
+                padding: 2px 6px;
+                border-radius: 4px;
+                color: #2c3e50;
+                font-weight: 500;
+            }
+
+            /* Popover */
+            .fc .fc-popover {
+                border: none;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+                border-radius: 10px;
+            }
+
+            .fc .fc-popover-header {
+                background: #f8f9fa;
+                padding: 8px;
+                border-top-left-radius: 10px;
+                border-top-right-radius: 10px;
+            }
+
+            /* Time Grid */
+            .fc .fc-timegrid-slot {
+                height: 40px !important;
+            }
+
+            .fc .fc-timegrid-axis {
+                padding: 10px;
+                font-weight: 500;
+                color: #2c3e50;
+            }
+
+            /* Week Numbers */
+            .fc .fc-daygrid-week-number {
+                background: #f8f9fa;
+                color: #2c3e50;
+                border-radius: 4px;
+                padding: 2px 4px;
+                font-size: 0.85rem;
+            }
+
+            /* Mobile Responsiveness */
+            @media (max-width: 768px) {
+                .fc .fc-toolbar {
+                    flex-direction: column;
+                    gap: 1rem;
+                }
+
+                .fc .fc-toolbar-title {
+                    font-size: 1.2rem !important;
+                }
+
+                .fc .fc-button {
+                    padding: 6px 12px !important;
+                    font-size: 0.9rem !important;
+                }
+            }
+
+            /* Calendar Button Styles */
+            .fc .fc-button {
+                background: transparent !important;
+                border: 1px solid #e2e8f0 !important;
+                color: #64748b !important;
+                padding: 8px 16px !important;
+                font-weight: 500 !important;
+                font-size: 0.875rem !important;
+                border-radius: 8px !important;
+                transition: all 0.2s ease;
+                box-shadow: none !important;
+            }
+
+            .fc .fc-button:hover {
+                background: #f8fafc !important;
+                border-color: #cbd5e1 !important;
+                color: #334155 !important;
+                transform: translateY(-1px);
+            }
+
+            .fc .fc-button:active {
+                background: #f1f5f9 !important;
+                transform: translateY(0);
+            }
+
+            .fc .fc-button-active {
+                background: #e2e8f0 !important;
+                color: #1e293b !important;
+                border-color: #cbd5e1 !important;
+            }
+
+            /* Today Button */
+            .fc .fc-today-button {
+                background: #f1f5f9 !important;
+                color: #334155 !important;
+                border-color: #cbd5e1 !important;
+            }
+
+            .fc .fc-today-button:disabled {
+                background: #f8fafc !important;
+                color: #94a3b8 !important;
+                border-color: #e2e8f0 !important;
+                opacity: 1 !important;
+            }
+
+            /* Button Groups */
+            .fc .fc-button-group {
+                gap: 4px;
+            }
+
+            .fc .fc-button-group .fc-button {
+                border-radius: 8px !important;
+            }
+
+            /* Toolbar Layout */
+            .fc .fc-toolbar {
+                background: transparent !important;
+                padding: 1.5rem 0.5rem !important;
+                margin-bottom: 1rem !important;
+                border-bottom: 1px solid #e2e8f0;
+                border-radius: 0;
+            }
+
+            .fc .fc-toolbar-title {
+                font-size: 1.25rem !important;
+                color: #1e293b !important;
+                font-weight: 600 !important;
+            }
+
+            /* Mobile Adjustments */
+            @media (max-width: 768px) {
+                .fc .fc-toolbar {
+                    padding: 1rem 0.5rem !important;
+                }
+
+                .fc .fc-button {
+                    padding: 6px 12px !important;
+                    font-size: 0.813rem !important;
+                }
+
+                .fc .fc-toolbar-title {
+                    font-size: 1.125rem !important;
+                }
+            }
+
+            .calendar-container {
+                background: white;
+                border-radius: 15px;
+                padding: 24px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            }
+
+            .filter-panel {
+                background: #f8fafc;
+                border-radius: 10px;
+                padding: 20px;
+                border: 1px solid #e2e8f0;
+            }
+
+            .filter-panel .form-label {
+                font-weight: 500;
+                color: #334155;
+                margin-bottom: 0.5rem;
+            }
+
+            .filter-panel .form-control,
+            .filter-panel .form-select {
+                border-color: #e2e8f0;
+                border-radius: 8px;
+                padding: 0.5rem 1rem;
+            }
+
+            .filter-panel .btn-primary {
+                background: #2193b0;
+                border: none;
+                padding: 0.5rem 1rem;
+                border-radius: 8px;
+                transition: all 0.2s ease;
+            }
+
+            .filter-panel .btn-primary:hover {
+                background: #1a7a8c;
+                transform: translateY(-1px);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            }
+
+            /* Select2 Customization */
+            .select2-container--default .select2-selection--multiple,
+            .select2-container--default .select2-selection--single {
+                border-color: #e2e8f0 !important;
+                border-radius: 8px !important;
+            }
+
+            .select2-container--default .select2-selection--multiple {
+                min-height: 38px !important;
+            }
+
+            .select2-container--default .select2-selection--single {
+                height: 38px !important;
+            }
+
+            .select2-container--default .select2-selection--single .select2-selection__rendered {
+                line-height: 36px !important;
+            }
+
+            .select2-container--default .select2-selection--single .select2-selection__arrow {
+                height: 36px !important;
+            }
+
+            /* Container Styles */
+            .container-fluid {
+                padding-left: 2rem;
+                padding-right: 2rem;
+            }
+
+            /* Calendar Container */
+            .calendar-container {
+                background: white;
+                border-radius: 15px;
+                padding: 24px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+                margin: 0 auto;
+            }
+
+            /* Chart Container */
+            .chart-container {
+                background: white;
+                border-radius: 15px;
+                padding: 20px;
+                box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+                margin-bottom: 20px;
+            }
+
+            /* Responsive Padding */
+            @media (max-width: 768px) {
+                .container-fluid {
+                    padding-left: 1rem;
+                    padding-right: 1rem;
+                }
+            }
+
+            .action-buttons .btn {
+                background: transparent !important;
+                border: 1px solid #e2e8f0 !important;
+                color: #64748b !important;
+                padding: 0.5rem 1rem !important;
+                font-weight: 500 !important;
+                font-size: 0.875rem !important;
+                border-radius: 8px !important;
+                transition: all 0.2s ease;
+                box-shadow: none !important;
+            }
+
+            .action-buttons .btn:hover {
+                background: #f8fafc !important;
+                border-color: #cbd5e1 !important;
+                color: #334155 !important;
+                transform: translateY(-1px);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05) !important;
+            }
+
+            .action-buttons .btn i {
+                color: inherit;
+            }
+
+            .action-buttons .badge {
+                background: #e2e8f0 !important;
+                color: #334155 !important;
+                font-weight: 500;
+            }
+
+            /* Specific button states */
+            .action-buttons .btn-danger {
+                border-color: #fecdd3 !important;
+                color: #e11d48 !important;
+            }
+
+            .action-buttons .btn-danger:hover {
+                background: #fff1f2 !important;
+                border-color: #fda4af !important;
+            }
+
+            .action-buttons .btn-warning {
+                border-color: #fef3c7 !important;
+                color: #d97706 !important;
+            }
+
+            .action-buttons .btn-warning:hover {
+                background: #fffbeb !important;
+                border-color: #fcd34d !important;
+            }
+
+            .action-buttons .btn-info {
+                border-color: #e2e8f0 !important;
+                color: #0284c7 !important;
+            }
+
+            .action-buttons .btn-info:hover {
+                background: #f1f5f9 !important;
+                border-color: #cbd5e1 !important;
+            }
+
+            .modal-content {
+                border: none;
+                border-radius: 12px;
+            }
+
+            .modal-header {
+                border-bottom: 1px solid #e2e8f0;
+                padding: 1rem 1.5rem;
+            }
+
+            .modal-body {
+                padding: 1.5rem;
+            }
+
+            /* Add to your existing styles */
+            .calendar-container:-webkit-full-screen {
+                width: 100%;
+                height: 100%;
+                padding: 2rem;
+                background: white;
+            }
+
+            .calendar-container:-moz-full-screen {
+                width: 100%;
+                height: 100%;
+                padding: 2rem;
+                background: white;
+            }
+
+            .calendar-container:-ms-fullscreen {
+                width: 100%;
+                height: 100%;
+                padding: 2rem;
+                background: white;
+            }
+
+            .calendar-container:fullscreen {
+                width: 100%;
+                height: 100%;
+                padding: 2rem;
+                background: white;
+            }
+
+            /* Make calendar fill the fullscreen space */
+            .calendar-container:fullscreen #calendar {
+                height: calc(100vh - 4rem) !important;
+            }
+
+            /* Add to your existing action-buttons styles */
+            .action-buttons .btn-success {
+                border-color: #86efac !important;
+                color: #16a34a !important;
+            }
+
+            .action-buttons .btn-success:hover {
+                background: #f0fdf4 !important;
+                border-color: #4ade80 !important;
+            }
+
+            /* Add these styles to your existing CSS */
+            .calendar-legend .btn {
+                background: transparent !important;
+                border: 1px solid #e2e8f0 !important;
+                color: #64748b !important;
+                padding: 0.5rem 1rem !important;
+                font-weight: 500 !important;
+                font-size: 0.875rem !important;
+                border-radius: 8px !important;
+                transition: all 0.2s ease;
+                box-shadow: none !important;
+            }
+
+            .calendar-legend .btn:hover {
+                background: #f8fafc !important;
+                border-color: #cbd5e1 !important;
+                color: #334155 !important;
+                transform: translateY(-1px);
+                box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05) !important;
+            }
+
+            .calendar-legend .btn-success {
+                border-color: #86efac !important;
+                color: #16a34a !important;
+            }
+
+            .calendar-legend .btn-success:hover {
+                background: #f0fdf4 !important;
+                border-color: #4ade80 !important;
+            }
+
+            .calendar-legend .btn-danger {
+                border-color: #fecdd3 !important;
+                color: #e11d48 !important;
+            }
+
+            .calendar-legend .btn-danger:hover {
+                background: #fff1f2 !important;
+                border-color: #fda4af !important;
+            }
+
+            .calendar-legend .btn-warning {
+                border-color: #fef3c7 !important;
+                color: #d97706 !important;
+            }
+
+            .calendar-legend .btn-warning:hover {
+                background: #fffbeb !important;
+                border-color: #fcd34d !important;
+            }
+
+            .calendar-legend .badge {
+                background: #e2e8f0 !important;
+                color: #334155 !important;
+                font-weight: 500;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- Loading Overlay -->
+        <div id="loading-overlay">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+
+        <!-- Navigation Bar -->
+        <nav class="navbar">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="#">
+                    <i class="bi bi-building"></i>
+                    ESLSCA Facility Managment Tool
+                </a>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="navbar-text">Welcome, {{ user_name }}</span>
+                    <button class="btn-logout">
+                        <i class="bi bi-box-arrow-right me-2"></i>
+                        Logout
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <div class="container-fluid py-4">
+            <div class="row justify-content-center">
+                <!-- Centered Calendar Section with max-width -->
+                <div class="col-12" style="max-width: 1400px">
+                    <div class="calendar-container">
+                        <!-- Filter Panel -->
+                        <div class="filter-panel mb-4">
+                            <form id="filter-form" class="row g-3 align-items-end">
+                                <div class="col-md-2">
+                                    <label for="building-dropdown" class="form-label">Building</label>
+                                    <select id="building-dropdown" class="form-select">
+                                        <option value="">Select Building</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label for="college-dropdown" class="form-label">College</label>
+                                    <select id="college-dropdown" class="form-select">
+                                        <option value="">All Colleges</option>
+                                        <!-- Options will be populated from /events/colleges endpoint -->
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label for="room-dropdown" class="form-label">Room</label>
+                                    <select id="room-dropdown" class="form-select" multiple>
+                                        <!-- Rooms will be populated dynamically -->
+                                    </select>
+                                </div>
+                                <div class="col-md-2">
+                                    <label for="start_date" class="form-label">Start Date</label>
+                                    <input type="date" class="form-control" id="start_date" onchange="validateDates()" />
+                                </div>
+                                <div class="col-md-2">
+                                    <label for="end_date" class="form-label">End Date</label>
+                                    <input type="date" class="form-control" id="end_date" onchange="validateDates()" />
+                                </div>
+                                <div class="col-md-1">
+                                    <button type="submit" class="btn btn-primary w-100">Apply</button>
+                                </div>
+                            </form>
+                            <div class="mt-3">
+                                <button id="findEmptyRoomsBtn" class="btn btn-info w-100"><i class="bi bi-search me-2"></i>Find Empty Rooms</button>
+                            </div>
+                        </div>
+
+                        <!-- Calendar Legend - Moved here -->
+                        <div class="calendar-legend mb-4">
+                            <div class="d-flex justify-content-between align-items-center w-100">
+                                <div class="d-flex gap-3">
+                                    <div class="legend-item">
+                                        <span class="legend-color bg-exam"></span>
+                                        <span>Exams</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-color bg-clash"></span>
+                                        <span>Clashing</span>
+                                    </div>
+                                    <div class="legend-item">
+                                        <span class="legend-color bg-standard"></span>
+                                        <span>Standard</span>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-3">
+                                    <a href="{% if user_type == 'admin' %}/create_reservation{% else %}#{% endif %}" class="btn btn-success" {% if user_type !="admin" %} onclick="event.preventDefault(); alert('You are not authorized to create reservations. Please contact an administrator.');" {% endif %}> <i class="bi bi-plus-circle me-2"></i>Add Reservation </a>
+                                    <button id="clashingEventsButton" class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#clashingEventsModal">
+                                        <i class="bi bi-exclamation-triangle me-2"></i>Clashes
+                                        <span id="clashingEventsCount" class="badge rounded-pill">0</span>
+                                    </button>
+                                    <button id="overCapacityEventsButton" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#overCapacityEventsModal">
+                                        <i class="bi bi-people-fill me-2"></i>Capacity
+                                        <span id="overCapacityEventsCount" class="badge rounded-pill">0</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Calendar -->
+                        <div id="calendar"></div>
+                    </div>
+
+                    <!-- Charts Section -->
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <div class="chart-container">
+                                <h5>Room Reservations Count</h5>
+                                <canvas id="roomUtilizationChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="chart-container">
+                                <h5>Hours Used per Room</h5>
+                                <canvas id="hoursPerRoomChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal for Clashing Events Details -->
+        <div class="modal fade" id="clashingEventsModal" tabindex="-1" aria-labelledby="clashingEventsModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content shadow">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="clashingEventsModalLabel">Clashing Events Details</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="clashingEventsDetails">
+                            <p>No clashing events found.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal for Over-Capacity Events Details -->
+        <div class="modal fade" id="overCapacityEventsModal" tabindex="-1" aria-labelledby="overCapacityEventsModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content shadow">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="overCapacityEventsModalLabel">Over-Capacity Events Details</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div id="overCapacityEventsDetails">
+                            <p>No over-capacity events found.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal for Event Details -->
+        <div class="modal fade" id="eventModal" tabindex="-1" aria-labelledby="eventModalLabel" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="eventModalLabel">Event Details</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p><strong>Course:</strong> <span id="event-course"></span></p>
+                        <p><strong>College:</strong> <span id="event-college"></span></p>
+                        <p><strong>Number of Students:</strong> <span id="event-adds"></span></p>
+                        <p><strong>Room:</strong> <span id="event-room"></span></p>
+                        <p><strong>Instructor:</strong> <span id="event-instructor"></span></p>
+                        <p><strong>Branch:</strong> <span id="event-branch"></span></p>
+                        <p><strong>Term:</strong> <span id="event-term"></span></p>
+                        <p><strong>Session:</strong> <span id="event-session"></span></p>
+                        <p><strong>Start Time:</strong> <span id="event-start-time"></span></p>
+                        <p><strong>End Time:</strong> <span id="event-end-time"></span></p>
+                        <p><strong>Meeting Type:</strong> <span id="event-meeting-type"></span></p>
+                        <p><strong>Created By (OPID):</strong> <span id="event-create-opid"></span></p>
+                        <p><strong>Revised By (OPID):</strong> <span id="event-revision-opid"></span></p>
+                        <p><strong>Clashes:</strong></p>
+                        <ul id="event-clashes"></ul>
+                    </div>
+                    <div class="modal-footer flex-column">
+                        <div id="delete-permission-message" class="text-danger w-100 mb-2" style="display: none">You don't have permission to delete events. Please contact an administrator.</div>
+                        <div class="w-100 d-flex justify-content-end gap-2">
+                            <button type="button" id="delete-button" class="btn btn-danger"><i class="bi bi-trash me-2"></i>Delete Event</button>
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FullCalendar and Bootstrap JS -->
+        <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.10.1/main.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const loadingOverlay = document.getElementById("loading-overlay");
+                const clashingEventsDetails = $("#clashingEventsDetails");
+                let roomUtilizationChart, hoursPerRoomChart;
+                let currentFacilityEventId = null; // Define at the top for global access
+
+                // Toggle loading overlay visibility
+                function toggleLoading(show) {
+                    loadingOverlay.style.display = show ? "flex" : "none";
+                }
+
+                toggleLoading(false); // Hide overlay after page load
+
+                // Modify the populateDropdown function for rooms
+                function populateDropdown(url, selector, placeholder) {
+                    fetch(url)
+                        .then((response) => response.json())
+                        .then((data) => {
+                            const dropdown = $(selector);
+                            dropdown.empty();
+
+                            // Special handling for room dropdown
+                            if (selector === "#room-dropdown") {
+                                // Add "Select All" option
+                                dropdown.append(new Option("Select All", "all"));
+                                // Add individual room options
+                                data.forEach((item) => {
+                                    const value = item.room_id || item;
+                                    dropdown.append(new Option(value, value));
+                                });
+                            } else {
+                                // Handle other dropdowns normally
+                                dropdown.append(new Option(placeholder, ""));
+                                data.forEach((item) => {
+                                    const value = item.room_id || item;
+                                    dropdown.append(new Option(value, value));
+                                });
+                            }
+                        })
+                        .catch((error) => console.error(`Error populating ${selector}:`, error));
+                }
+
+                // Modify the room dropdown initialization
+                $("#room-dropdown")
+                    .select2({
+                        placeholder: "Select Room(s)",
+                        allowClear: true,
+                        width: "100%",
+                    })
+                    .on("select2:select", function (e) {
+                        if (e.params.data.id === "all") {
+                            // If "Select All" is chosen, select all options
+                            const allOptions = $(this).find("option").not('[value="all"]');
+                            $(this).val([...allOptions.map((_, option) => option.value)]);
+                            $(this).trigger("change");
+                        }
+                    })
+                    .on("select2:unselect", function (e) {
+                        if (e.params.data.id === "all") {
+                            // If "Select All" is unselected, clear all selections
+                            $(this).val(null);
+                            $(this).trigger("change");
+                        }
+                    });
+
+                populateDropdown("/api/rooms", "#room-dropdown", "Select All");
+                populateDropdown("/api/building_codes", "#building-dropdown", "Select Building");
+                populateDropdown("/api/colleges", "#college-dropdown", "All Colleges");
+
+                // Initialize select2 for college dropdown
+                $("#college-dropdown").select2({
+                    placeholder: "Select College",
+                    allowClear: true,
+                    width: "100%",
+                });
+
+                // Initialize FullCalendar
+                const calendarEl = document.getElementById("calendar");
+                const calendar = new FullCalendar.Calendar(calendarEl, {
+                    initialView: "timeGridDay",
+                    initialDate: document.getElementById("start_date").value,
+                    themeSystem: "bootstrap5",
+                    headerToolbar: {
+                        left: "prev,next today",
+                        center: "title",
+                        right: "dayGridMonth,timeGridWeek,timeGridDay,fullscreen",
+                    },
+                    allDaySlot: false,
+                    slotMinTime: "08:00:00", // Start at 8 AM
+                    slotMaxTime: "24:00:00", // End at midnight
+                    customButtons: {
+                        fullscreen: {
+                            text: "🔲",
+                            click: function () {
+                                const calendarContainer = document.querySelector(".calendar-container");
+                                if (!document.fullscreenElement) {
+                                    // Enter fullscreen
+                                    if (calendarContainer.requestFullscreen) {
+                                        calendarContainer.requestFullscreen();
+                                    } else if (calendarContainer.webkitRequestFullscreen) {
+                                        calendarContainer.webkitRequestFullscreen();
+                                    } else if (calendarContainer.msRequestFullscreen) {
+                                        calendarContainer.msRequestFullscreen();
+                                    }
+                                } else {
+                                    // Exit fullscreen
+                                    if (document.exitFullscreen) {
+                                        document.exitFullscreen();
+                                    } else if (document.webkitExitFullscreen) {
+                                        document.webkitExitFullscreen();
+                                    } else if (document.msExitFullscreen) {
+                                        document.msExitFullscreen();
+                                    }
+                                }
+                            },
+                        },
+                    },
+                    eventClick: displayEventDetails,
+                });
+                calendar.render();
+
+                // Set default dates when page loads
+                document.addEventListener("DOMContentLoaded", function () {
+                    // Format today's date as YYYY-MM-DD
+                    const today = new Date().toISOString().split("T")[0];
+
+                    // Set the date inputs
+                    document.getElementById("start_date").value = today;
+                    document.getElementById("end_date").value = today;
+
+                    // Initialize calendar with today's date
+                    const calendar = new FullCalendar.Calendar(calendarEl, {
+                        initialView: "timeGridDay",
+                        initialDate: today, // Set initial date to today
+                        themeSystem: "bootstrap5",
+                        headerToolbar: {
+                            left: "prev,next today",
+                            center: "title",
+                            right: "dayGridMonth,timeGridWeek,timeGridDay",
+                        },
+                        eventClick: handleEventClick,
+                    });
+                    calendar.render();
+
+                    // Automatically trigger the filter to load today's events
+                    document.getElementById("filter-form").dispatchEvent(new Event("submit"));
+                });
+
+                // Fetch and update calendar events on form submission
+                $("#filter-form").on("submit", function (e) {
+                    e.preventDefault();
+
+                    // Get form values
+                    const buildingCode = $("#building-dropdown").val();
+                    const collegeCode = $("#college-dropdown").val();
+                    const startDate = $("#start_date").val();
+                    const endDate = $("#end_date").val();
+
+                    // Validate building selection
+                    if (!buildingCode) {
+                        alert("Please select a building");
+                        toggleLoading(false);
+                        return;
+                    }
+
+                    // Validate dates
+                    if (!startDate || !endDate) {
+                        alert("Please select both start and end dates");
+                        toggleLoading(false);
+                        return;
+                    }
+
+                    // Compare dates
+                    if (new Date(startDate) > new Date(endDate)) {
+                        alert("Start date cannot be after end date");
+                        toggleLoading(false);
+                        return;
+                    }
+
+                    toggleLoading(true); // Only show loading after validation passes
+
+                    // Update calendar's current date to match filter's start date
+                    calendar.gotoDate(startDate);
+
+                    fetchCalendarEvents((events) => {
+                        calendar.removeAllEvents();
+                        calendar.addEventSource(events);
+                        toggleLoading(false);
+                    });
+                });
+
+                // Fetch calendar events based on filters
+                function fetchCalendarEvents(callback) {
+                    const filters = {
+                        rooms: $("#room-dropdown").val() || [],
+                        building_code: $("#building-dropdown").val(),
+                        college: $("#college-dropdown").val(),
+                        start_date: $("#start_date").val(),
+                        end_date: $("#end_date").val(),
+                    };
+
+                    $.ajax({
+                        url: "/api/events",
+                        method: "POST",
+                        contentType: "application/json",
+                        data: JSON.stringify(filters),
+                        success: function (events) {
+                            events = events.map((event) => ({
+                                ...event,
+                                title: `${event.title} (${event.college || "N/A"} - Room: ${event.room || "N/A"})`,
+                            }));
+                            fetchRoomOccupancyData(events, callback);
+                        },
+                        error: function (xhr) {
+                            console.error("Error loading events:", xhr.responseText);
+                            alert("Error loading events. Check console for details.");
+                            toggleLoading(false);
+                        },
+                    });
+                }
+
+                // Fetch room occupancy data and handle over-capacity events
+                function fetchRoomOccupancyData(events, callback) {
+                    fetch("/api/rooms")
+                        .then((response) => response.json())
+                        .then((rooms) => {
+                            const maxOccupancy = Object.fromEntries(rooms.map((room) => [room.room_id, room.max_occupancy]));
+                            events.forEach((event) => (event.roomCapacity = maxOccupancy[event.room] || 0));
+                            displayOverCapacityEvents(events.filter((event) => event.adds > event.roomCapacity));
+                            calculateAndDisplayStatistics(events);
+                            displayClashingEvents(events);
+                            callback(events);
+                        })
+                        .catch((error) => {
+                            console.error("Error loading room occupancy data:", error);
+                            toggleLoading(false);
+                        });
+                }
+
+                // Display over-capacity events
+                function displayOverCapacityEvents(events) {
+                    const overCapacityDetails = $("#overCapacityEventsDetails").empty();
+                    if (events.length) {
+                        events.forEach((event) =>
+                            overCapacityDetails.append(`
+                        <div class="mb-3">
+                            <p><strong>Course:</strong> ${event.title}</p>
+                            <p><strong>Room:</strong> ${event.room}</p>
+                            <p><strong>Instructor:</strong> ${event.instructor}</p>
+                            <p><strong>Start Time:</strong> ${new Date(event.start).toLocaleString()}</p>
+                            <p><strong>End Time:</strong> ${new Date(event.end).toLocaleString()}</p>
+                            <p><strong>Students:</strong> ${event.adds}</p>
+                            <p><strong>Capacity:</strong> ${event.roomCapacity}</p>
+                            <hr>
+                        </div>
+                    `)
+                        );
+                    } else {
+                        overCapacityDetails.html("<p>No events exceed room capacity.</p>");
+                    }
+                }
+
+                // Display clashing events
+                function displayClashingEvents(events) {
+                    clashingEventsDetails.empty();
+                    const clashingEventsList = events.filter((event) => event.clashes && event.clashes.length > 0);
+
+                    if (clashingEventsList.length > 0) {
+                        clashingEventsList.forEach((event) => {
+                            const clashItems = event.clashes
+                                .map(
+                                    (clash) => `
+                            <li>
+                                <strong>Room:</strong> ${clash.room || "N/A"}, 
+                                <strong>Course:</strong> ${clash.course || "N/A"} with ${clash.instructor || "N/A"}, 
+                                <strong>Time:</strong> ${new Date(clash.start).toLocaleString()} - ${new Date(clash.end).toLocaleString()}
+                            </li>
+                        `
+                                )
+                                .join("");
+
+                            clashingEventsDetails.append(`
+                            <div class="mb-3">
+                                <p><strong>Course:</strong> ${event.title || "N/A"}</p>
+                                <p><strong>Room:</strong> ${event.room || "N/A"}</p>
+                                <p><strong>Instructor:</strong> ${event.instructor || "N/A"}</p>
+                                <p><strong>Start Time:</strong> ${new Date(event.start).toLocaleString()}</p>
+                                <p><strong>End Time:</strong> ${new Date(event.end).toLocaleString()}</p>
+                                <p><strong>Clashes:</strong></p>
+                                <ul>${clashItems}</ul>
+                                <hr>
+                            </div>
+                        `);
+                        });
+                    } else {
+                        clashingEventsDetails.html("<p>No clashing events found.</p>");
+                    }
+                }
+
+                // Display event details in the modal
+                function displayEventDetails(info) {
+                    const event = info.event;
+                    console.log(event.title);
+                    const props = event.extendedProps;
+
+                    // Update modal content
+                    var courseTitle = event.title;
+                    if (courseTitle.includes("(N/A")) {
+                        courseTitle = courseTitle.replace("(N/A - ", "(");
+                    }
+                    document.getElementById("event-course").textContent = courseTitle;
+                    document.getElementById("event-college").textContent = props.college_code || "N/A";
+                    document.getElementById("event-adds").textContent = props.adds || "N/A";
+                    document.getElementById("event-room").textContent = props.room || "N/A";
+                    document.getElementById("event-instructor").textContent = props.instructor || "N/A";
+                    document.getElementById("event-branch").textContent = props.branch || "N/A";
+                    document.getElementById("event-term").textContent = props.term || "N/A";
+                    document.getElementById("event-session").textContent = props.session || "N/A";
+                    document.getElementById("event-start-time").textContent = event.start ? event.start.toLocaleString() : "N/A";
+                    document.getElementById("event-end-time").textContent = event.end ? event.end.toLocaleString() : "N/A";
+                    document.getElementById("event-meeting-type").textContent = props.meeting_type || "N/A";
+                    document.getElementById("event-create-opid").textContent = props.create_opid || "N/A";
+                    document.getElementById("event-revision-opid").textContent = props.revision_opid || "N/A";
+
+                    // Handle clashes
+                    const clashesList = document.getElementById("event-clashes");
+                    clashesList.innerHTML = "";
+                    if (props.clashes && props.clashes.length > 0) {
+                        console.log("clashes: ", props.clashes);
+                        props.clashes.forEach((clash) => {
+                            const li = document.createElement("li");
+                            li.textContent = `- Course: ${clash.course}
+                                - Room: ${clash.room}
+                                - Instructor: ${clash.instructor}
+                                - Time: ${new Date(clash.start).toLocaleTimeString("en-US", { hour12: false })} - ${new Date(clash.end).toLocaleTimeString("en-US", { hour12: false })}`;
+                            clashesList.appendChild(li);
+                        });
+                    } else {
+                        const li = document.createElement("li");
+                        li.textContent = "No clashes";
+                        clashesList.appendChild(li);
+                    }
+
+                    // Store current event ID for delete functionality
+                    currentFacilityEventId = props.facilityeventid;
+
+                    // Handle delete button and message based on user type
+                    const deleteButton = document.getElementById("delete-button");
+                    const permissionMessage = document.getElementById("delete-permission-message");
+
+                    // Always show the button, but disable it for non-admin users
+                    deleteButton.style.display = "block"; // Make sure button is visible
+
+                    if ("{{ user_type }}" !== "admin") {
+                        deleteButton.disabled = true;
+                        deleteButton.classList.add("opacity-50");
+                        permissionMessage.style.display = "block";
+                    } else {
+                        deleteButton.disabled = false;
+                        deleteButton.classList.remove("opacity-50");
+                        permissionMessage.style.display = "none";
+                    }
+
+                    // Show the modal
+                    const eventModal = new bootstrap.Modal(document.getElementById("eventModal"));
+                    eventModal.show();
+                }
+
+                // Event listener for delete button
+                $("#delete-button").on("click", function () {
+                    if (!currentFacilityEventId) {
+                        alert("No event selected for deletion.");
+                        return;
+                    }
+                    if (confirm("Are you sure you want to delete this event?")) {
+                        deleteEvent(currentFacilityEventId);
+                    }
+                });
+
+                // Delete event
+                function deleteEvent(eventId) {
+                    $.ajax({
+                        url: `/api/delete_event?event_id=${eventId}`, // Append event_id directly in the URL as a query parameter
+                        method: "POST",
+                        success: function (response) {
+                            if (response.success) {
+                                alert(response.message);
+                                $("#eventModal").modal("hide");
+                                calendar.refetchEvents(); // Refresh events after deletion
+                            } else {
+                                alert(`Error: ${response.error}`);
+                            }
+                        },
+                        error: function (xhr) {
+                            console.error("Error deleting event:", xhr.responseText);
+                            alert("Failed to delete event. Please try again.");
+                        },
+                    });
+                }
+
+                // Plot charts and statistics
+                function calculateAndDisplayStatistics(events) {
+                    const clashingEventsList = events.filter((event) => event.clashes && event.clashes.length > 0);
+                    $("#clashingEventsCount").text(clashingEventsList.length);
+
+                    const overCapacityEventsList = events.filter((event) => event.adds > event.roomCapacity);
+                    $("#overCapacityEventsCount").text(overCapacityEventsList.length);
+
+                    plotStatisticsGraph(events);
+                    plotHoursGraph(events);
+                }
+
+                function plotStatisticsGraph(events) {
+                    const eventsByRoom = {};
+                    events.forEach((event) => {
+                        eventsByRoom[event.room] = (eventsByRoom[event.room] || 0) + 1;
+                    });
+
+                    const sortedData = Object.entries(eventsByRoom).sort((a, b) => b[1] - a[1]);
+                    const labels = sortedData.map((item) => item[0]);
+                    const data = sortedData.map((item) => item[1]);
+
+                    if (roomUtilizationChart) roomUtilizationChart.destroy();
+
+                    roomUtilizationChart = new Chart(document.getElementById("roomUtilizationChart"), {
+                        type: "bar",
+                        data: { labels: labels, datasets: [{ label: "Room Utilization", data: data }] },
+                        options: { scales: { y: { beginAtZero: true } } },
+                    });
+                }
+
+                function plotHoursGraph(events) {
+                    const hoursByRoom = {};
+                    events.forEach((event) => {
+                        const hours = (new Date(event.end) - new Date(event.start)) / (1000 * 60 * 60);
+                        hoursByRoom[event.room] = (hoursByRoom[event.room] || 0) + hours;
+                    });
+
+                    const sortedData = Object.entries(hoursByRoom).sort((a, b) => b[1] - a[1]);
+                    const labels = sortedData.map((item) => item[0]);
+                    const data = sortedData.map((item) => item[1]);
+
+                    if (hoursPerRoomChart) hoursPerRoomChart.destroy();
+
+                    hoursPerRoomChart = new Chart(document.getElementById("hoursPerRoomChart"), {
+                        type: "bar",
+                        data: { labels: labels, datasets: [{ label: "Hours Used", data: data }] },
+                        options: { scales: { y: { beginAtZero: true } } },
+                    });
+                }
+
+                // Update the Find Empty Rooms button click handler
+                document.getElementById("findEmptyRoomsBtn").addEventListener("click", function () {
+                    const buildingCode = $("#building-dropdown").val();
+                    const startDate = $("#start_date").val();
+                    const endDate = $("#end_date").val();
+
+                    if (!buildingCode || !startDate || !endDate) {
+                        alert("Please select building and date range in the filters");
+                        return;
+                    }
+
+                    // Format dates for display
+                    const formattedStartDate = new Date(startDate + "T00:00:00");
+                    const formattedEndDate = new Date(endDate + "T00:00:00");
+
+                    if (isNaN(formattedStartDate) || isNaN(formattedEndDate)) {
+                        alert("Invalid date range selected");
+                        return;
+                    }
+
+                    fetch("/api/free-rooms", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            building_code: buildingCode,
+                            start_date: startDate,
+                            end_date: endDate,
+                        }),
+                    })
+                        .then((response) => response.json())
+                        .then((data) => {
+                            if (data.error) {
+                                throw new Error(data.error);
+                            }
+
+                            // Create or update the results section
+                            let resultsSection = document.querySelector(".free-rooms-results");
+                            if (!resultsSection) {
+                                resultsSection = document.createElement("div");
+                                resultsSection.className = "free-rooms-results card mt-3 mb-3";
+                                // Insert before the calendar legend instead
+                                document.querySelector(".calendar-legend").insertAdjacentElement("beforebegin", resultsSection);
+                            }
+
+                            // Update the results content
+                            resultsSection.innerHTML = `
+                        <div class="card-header bg-info text-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">Free Rooms from ${formattedStartDate.toLocaleDateString()} to ${formattedEndDate.toLocaleDateString()}</h5>
+                            <button type="button" class="btn-close btn-close-white" aria-label="Close"></button>
+                        </div>
+                        <div class="card-body">
+                            <div class="date-tabs mb-3">
+                                <ul class="nav nav-tabs">
+                                    ${Object.keys(data.dates)
+                                        .map(
+                                            (date, index) => `
+                                        <li class="nav-item">
+                                            <a class="nav-link ${index === 0 ? "active" : ""}" 
+                                               data-bs-toggle="tab" 
+                                               href="#date-${date.replace(/\D/g, "")}">
+                                                ${new Date(date).toLocaleDateString()}
+                                            </a>
+                                        </li>
+                                    `
+                                        )
+                                        .join("")}
+                                </ul>
+                            </div>
+                            <div class="tab-content">
+                                ${Object.entries(data.dates)
+                                    .map(
+                                        ([date, dateData], dateIndex) => `
+                                    <div class="tab-pane fade ${dateIndex === 0 ? "show active" : ""}" 
+                                         id="date-${date.replace(/\D/g, "")}">
+                                        <div class="time-slots">
+                                            ${Object.entries(dateData.time_slots)
+                                                .map(([timeSlot, slotData]) => {
+                                                    const [start, end] = timeSlot.split("-");
+                                                    const formattedStart = new Date(`2000-01-01T${start}`).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                                                    const formattedEnd = new Date(`2000-01-01T${end}`).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                                                    return `
+                                                    <div class="time-slot-card mb-3">
+                                                        <div class="time-slot-header bg-light p-2 d-flex justify-content-between align-items-center">
+                                                            <h6 class="mb-0">${formattedStart} - ${formattedEnd}</h6>
+                                                            <span class="badge bg-info">${slotData.total_free} rooms</span>
+                                                        </div>
+                                                        <div class="time-slot-body p-2">
+                                                            <div class="rooms-list d-flex flex-wrap gap-2">
+                                                                ${
+                                                                    slotData.free_rooms.length > 0
+                                                                        ? slotData.free_rooms
+                                                                              .map(
+                                                                                  (room) => `
+                                                                        <div class="room-badge">
+                                                                            <span class="badge bg-success p-2">
+                                                                                ${room.id}
+                                                                                <span class="capacity-indicator" title="Room Capacity">
+                                                                                    <i class="bi bi-person"></i> ${room.capacity}
+                                                                                </span>
+                                                                            </span>
+                                                                        </div>
+                                                                    `
+                                                                              )
+                                                                              .join("")
+                                                                        : '<div class="text-muted">No free rooms available</div>'
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                `;
+                                                })
+                                                .join("")}
+                                        </div>
+                                    </div>
+                                `
+                                    )
+                                    .join("")}
+                            </div>
+                        </div>
+                    `;
+
+                            // Add click handler for the close button
+                            resultsSection.querySelector(".btn-close").addEventListener("click", function () {
+                                resultsSection.remove();
+                            });
+                        })
+                        .catch((error) => {
+                            console.error("Error:", error);
+                            alert("Error finding free rooms: " + error.message);
+                        });
+                });
+            });
+
+            // Set default dates to today
+            (function setDefaultDates() {
+                const today = new Date().toISOString().split("T")[0];
+                document.getElementById("start_date").value = today;
+                document.getElementById("end_date").value = today;
+            })();
+
+            // Set BLDG06 as default building
+            (function setDefaultBuilding() {
+                const buildingDropdown = $("#building-dropdown");
+                buildingDropdown.on("select2:loaded", function () {
+                    buildingDropdown.val("BLDG06").trigger("change");
+                });
+            })();
+
+            // Add this function after your other function declarations
+            function validateDates() {
+                const startDate = document.getElementById("start_date").value;
+                const endDate = document.getElementById("end_date").value;
+
+                if (startDate && endDate && new Date(startDate) > new Date(endDate)) {
+                    alert("Start date cannot be after end date");
+                    document.getElementById("start_date").value = endDate;
+                }
+            }
+        </script>
+    </body>
+</html>
